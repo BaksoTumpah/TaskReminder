@@ -19,6 +19,8 @@
         <View style="@style/App.PopupDivider" />
         <TextView android:id="@+id/pm_notif" style="@style/App.PopupItem" android:text="Pengaturan notifikasi" />
         <View style="@style/App.PopupDivider" />
+        <TextView android:id="@+id/pm_sched" style="@style/App.PopupItem" android:text="Pengaturan jadwal" />
+        <View style="@style/App.PopupDivider" />
         <TextView android:id="@+id/pm_update" style="@style/App.PopupItem" android:text="Cek update" />
         <View style="@style/App.PopupDivider" />
         <TextView android:id="@+id/pm_about" style="@style/App.PopupItem" android:text="Tentang" />

@@ -37,6 +37,8 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
         if (Sync.onChanged === listener) Sync.onChanged = null
     }
 
+    fun openSettings() { SchedSettings.show(requireContext()) { refresh() } }
+
     private fun blocked(): Boolean {
         if (Sync.readOnly(requireContext())) {
             Toast.makeText(requireContext(), "Token lihat saja: jadwal hanya bisa dilihat. Pakai token Admin untuk mengubah.", Toast.LENGTH_LONG).show()
@@ -50,7 +52,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
         empty = view.findViewById(R.id.empty)
         empty.text = "Belum ada jadwal.\nKetuk + untuk menambah."
         rv.layoutManager = LinearLayoutManager(requireContext())
-        adapter = RowAdapter(emptyList(), ::bindRow, { showDialog(it) }, ::confirmDelete)
+        adapter = RowAdapter(emptyList(), ::bindRow, { if (it.id < 0) openSettings() else showDialog(it) }, { if (it.id >= 0) confirmDelete(it) })
         rv.adapter = adapter
         view.findViewById<FloatingActionButton>(R.id.fab).setOnClickListener { showDialog(null) }
         refresh()
@@ -59,7 +61,17 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
     private fun refresh() {
         data = Store.lessons(requireContext())
         val prevCount = adapter.itemCount
-        adapter.items = data.sortedWith(compareBy({ DAY_ORDER.indexOf(it.day) }, { it.start }))
+        val cfg = SchedStore.get(requireContext())
+        val rows = data.toMutableList()
+        // baris istirahat (id negatif) disisipkan di hari yang punya pelajaran
+        for (d in DAY_ORDER) {
+            if (data.none { it.day == d }) continue
+            for (b in cfg.br) {
+                if (b.days.isNotEmpty() && dayName(d) !in b.days) continue
+                rows.add(Lesson(-(b.id % 1_000_000_000L) - d, d, b.n.ifEmpty { "Istirahat" }, b.s, b.e, "", 0, 0))
+            }
+        }
+        adapter.items = rows.sortedWith(compareBy({ DAY_ORDER.indexOf(it.day) }, { it.start }))
         val wasEmpty = prevCount == 0
         adapter.notifyDataSetChanged()
         if (wasEmpty && data.isNotEmpty()) {
@@ -73,22 +85,18 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
 
     private fun bindRow(v: View, l: Lesson) {
         v.findViewById<View>(R.id.check).visibility = View.GONE
+        if (l.id < 0) {   // baris istirahat: ketuk untuk membuka pengaturan
+            v.findViewById<View>(R.id.delete).visibility = View.GONE
+            v.findViewById<TextView>(R.id.title).text = "☕ ${l.subject}"
+            v.findViewById<TextView>(R.id.sub).text = "${dayName(l.day)} • ${l.start}–${l.end} • tidak dihitung JP"
+            return
+        }
+        v.findViewById<View>(R.id.delete).visibility = View.VISIBLE
         v.findViewById<View>(R.id.delete).setOnClickListener { confirmDelete(l) }
         v.findViewById<TextView>(R.id.title).text = l.subject
         val room = if (l.room.isNotBlank()) " • ${l.room}" else ""
         v.findViewById<TextView>(R.id.sub).text =
-            "${dayName(l.day)} • ${l.start}–${l.end}$room" + lessonInfo(l)
-    }
-
-    /** " • 80 menit • 2 JP": menit dari jam mulai-selesai, JP dari isian (atau hitungan dari menit bila kosong). */
-    private fun lessonInfo(l: Lesson): String {
-        val mnt = toMin(l.end) - toMin(l.start)
-        val per = jpMinutes(l.day)
-        val parts = mutableListOf<String>()
-        if (mnt > 0) parts.add("$mnt menit")
-        if (l.jp > 0) parts.add("${l.jp} JP")
-        else if (mnt > 0) { val x = Math.round(mnt * 10.0 / per) / 10.0; parts.add((if (x % 1.0 == 0.0) "" else "≈") + (if (x % 1.0 == 0.0) x.toInt().toString() else x.toString().replace('.', ',')) + " JP") }
-        return if (parts.isEmpty()) "" else " • " + parts.joinToString(" • ")
+            "${dayName(l.day)} • ${l.start}–${l.end}$room" + lessonInfo(SchedStore.get(requireContext()), l)
     }
 
     private fun confirmDelete(l: Lesson) {
@@ -117,6 +125,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
         val rowsBox = v.findViewById<LinearLayout>(R.id.rows)
         val btnAdd = v.findViewById<Button>(R.id.btnAddRow)
         val rows = mutableListOf<RowUi>()
+        val cfg = SchedStore.get(ctx)
         existing?.let { spDay.setSelection(DAY_ORDER.indexOf(it.day).coerceAtLeast(0)) }
         fun curDay() = DAY_ORDER[spDay.selectedItemPosition]
 
@@ -127,7 +136,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
 
         fun addRow(init: Lesson?, defStart: String) {
             val rv = LayoutInflater.from(ctx).inflate(R.layout.item_lesson_row, rowsBox, false)
-            val r = RowUi(rv, init?.start ?: defStart, init?.end ?: fromMin(toMin(defStart) + 2 * jpMinutes(curDay())))
+            val r = RowUi(rv, init?.start ?: defStart, init?.end ?: endAfterJp(cfg, curDay(), defStart, 2))
             val etJp = rv.findViewById<EditText>(R.id.etJp)
             val btnStart = rv.findViewById<Button>(R.id.btnStart)
             val btnEnd = rv.findViewById<Button>(R.id.btnEnd)
@@ -142,7 +151,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
             }
             fun show() { btnStart.text = "Mulai ${r.start}"; btnEnd.text = "Selesai ${r.end}" }
             fun jp() = etJp.text.toString().toIntOrNull() ?: 0
-            fun autoEnd() { val n = jp(); if (n > 0) { r.end = fromMin(toMin(r.start) + n * jpMinutes(curDay())); show() } }
+            fun autoEnd() { val n = jp(); if (n > 0) { r.end = endAfterJp(cfg, curDay(), r.start, n); show() } }
             show()
             btnStart.setOnClickListener { pick(r.start) { r.start = it; autoEnd(); show() } }
             btnEnd.setOnClickListener { pick(r.end) { r.end = it; show() } }
@@ -155,6 +164,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
             rowsBox.addView(rv)
         }
 
+        v.findViewById<TextView>(R.id.tvJpInfo).text = "1 JP = " + DAY_ORDER.joinToString(", ") { dayName(it).take(3) + " " + jpLen(cfg, it) } + " menit. Atur di menu ⋮ → Pengaturan jadwal. Istirahat tidak dihitung JP."
         addRow(existing, "07:00")
         if (existing != null) btnAdd.visibility = View.GONE
         btnAdd.setOnClickListener {
@@ -169,7 +179,7 @@ class ScheduleFragment : Fragment(R.layout.fragment_list) {
                 rows.forEach { r ->
                     val n = r.v.findViewById<EditText>(R.id.etJp).text.toString().toIntOrNull() ?: 0
                     if (n > 0) {
-                        r.end = fromMin(toMin(r.start) + n * jpMinutes(curDay()))
+                        r.end = endAfterJp(cfg, curDay(), r.start, n)
                         r.v.findViewById<Button>(R.id.btnEnd).text = "Selesai ${r.end}"
                     }
                 }

@@ -92,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         bind(R.id.pm_sync) { syncMenu() }
         bind(R.id.pm_test) { testNotif() }
         bind(R.id.pm_notif) { openNotifSettings() }
+        bind(R.id.pm_sched) { SchedSettings.show(this) { Sync.onChanged?.invoke() } }
         bind(R.id.pm_update) { checkUpdate(true) }
         bind(R.id.pm_about) { toast("Tugas v${BuildConfig.VERSION_NAME}") }
         val w = dp(236 + 32)
@@ -170,6 +171,7 @@ class MainActivity : AppCompatActivity() {
         R.id.menu_test -> { testNotif(); true }
         R.id.menu_settings -> { openNotifSettings(); true }
         R.id.menu_sync -> { syncMenu(); true }
+        R.id.menu_sched -> { SchedSettings.show(this) { Sync.onChanged?.invoke() }; true }
         R.id.menu_update -> { checkUpdate(true); true }
         R.id.menu_about -> { toast("Tugas v${BuildConfig.VERSION_NAME}"); true }
         else -> super.onOptionsItemSelected(item)

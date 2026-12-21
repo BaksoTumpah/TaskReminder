@@ -80,7 +80,7 @@ object Sync {
 
     // ---------- jaringan ----------
     private fun buildBody(
-        token: String, tasks: List<Task>, lessons: List<Lesson>,
+        c: Context, token: String, tasks: List<Task>, lessons: List<Lesson>,
         dt: Map<Long, Long>, dl: Map<Long, Long>
     ): String {
         val ta = JSONArray()
@@ -103,6 +103,7 @@ object Sync {
         val dlj = JSONObject()
         for ((k, v) in dl) dlj.put(k.toString(), v)
         val ns = JSONObject().put("t", token).put("tasks", ta).put("lessons", la)
+            .put("cfg", SchedStore.toJson(SchedStore.get(c)))
             .put("del", JSONObject().put("tasks", dtj).put("lessons", dlj))
         return JSONObject().put("k", RELAY_KEY).put("ns", ns).toString()
     }
@@ -131,7 +132,7 @@ object Sync {
             var role: String? = null
             var err = ""
             try {
-                val j = post(buildBody(token.trim().uppercase(), emptyList(), emptyList(), emptyMap(), emptyMap()))
+                val j = post(buildBody(c, token.trim().uppercase(), emptyList(), emptyList(), emptyMap(), emptyMap()))
                 if (j.optBoolean("ok")) role = j.optString("role") else err = j.optString("error", "Gagal.")
             } catch (e: Exception) {
                 err = "Tidak bisa terhubung ke server. Periksa internet."
@@ -171,7 +172,7 @@ object Sync {
             var result: JSONObject? = null
             var err = ""
             try {
-                val j = post(buildBody(token, tasks, lessons, dt, dl))
+                val j = post(buildBody(app, token, tasks, lessons, dt, dl))
                 if (j.optBoolean("ok")) result = j else err = j.optString("error", "Gagal.")
             } catch (e: Exception) {
                 err = "Tidak bisa terhubung. Periksa internet."
@@ -230,6 +231,13 @@ object Sync {
                     o.optString("r"), o.optLong("u", 0), o.optInt("j", 0)
                 )
             )
+        }
+        // pengaturan jadwal (menit per JP, istirahat): server mengirim versi terbaru
+        val sc = j.optJSONObject("cfg")
+        if (sc != null) {
+            val serverCfg = SchedStore.fromJson(sc)
+            val localCfg = SchedStore.get(app)
+            if (serverCfg.u >= localCfg.u) SchedStore.save(app, serverCfg, silent = true)
         }
         val del = j.optJSONObject("del")
         val tombT = readTombs(del?.optJSONObject("tasks"))

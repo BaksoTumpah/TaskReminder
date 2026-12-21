@@ -32,9 +32,6 @@ val DAY_ORDER = intArrayOf(
 )
 val DAY_NAMES = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 
-/** 1 jam pelajaran = 40 menit (Senin–Kamis, Sabtu–Minggu), 30 menit (Jumat). */
-fun jpMinutes(day: Int): Int = if (day == Calendar.FRIDAY) 30 else 40
-
 fun toMin(hm: String): Int = try { hm.substringBefore(":").toInt() * 60 + hm.substringAfter(":").toInt() } catch (_: Exception) { 0 }
 
 fun fromMin(m: Int): String { val t = ((m % 1440) + 1440) % 1440; return "%02d:%02d".format(t / 60, t % 60) }
