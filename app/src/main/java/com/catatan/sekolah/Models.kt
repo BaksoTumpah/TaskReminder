@@ -22,7 +22,8 @@ data class Lesson(
     var start: String, // "HH:mm"
     var end: String,
     var room: String,
-    var u: Long = 0
+    var u: Long = 0,
+    var jp: Int = 0 // jumlah jam pelajaran (0 = tidak diisi)
 )
 
 val DAY_ORDER = intArrayOf(
@@ -30,6 +31,13 @@ val DAY_ORDER = intArrayOf(
     Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
 )
 val DAY_NAMES = arrayOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
+
+/** 1 jam pelajaran = 40 menit (Senin–Kamis, Sabtu–Minggu), 30 menit (Jumat). */
+fun jpMinutes(day: Int): Int = if (day == Calendar.FRIDAY) 30 else 40
+
+fun toMin(hm: String): Int = try { hm.substringBefore(":").toInt() * 60 + hm.substringAfter(":").toInt() } catch (_: Exception) { 0 }
+
+fun fromMin(m: Int): String { val t = ((m % 1440) + 1440) % 1440; return "%02d:%02d".format(t / 60, t % 60) }
 
 fun dayName(day: Int): String = DAY_NAMES[DAY_ORDER.indexOf(day).coerceAtLeast(0)]
 
@@ -78,7 +86,7 @@ object Store {
                 out.add(
                     Lesson(
                         o.getLong("id"), o.getInt("day"), o.getString("subject"),
-                        o.getString("start"), o.getString("end"), o.optString("room"), o.optLong("u", 0)
+                        o.getString("start"), o.getString("end"), o.optString("room"), o.optLong("u", 0), o.optInt("jp", 0)
                     )
                 )
             }
@@ -92,7 +100,7 @@ object Store {
         list.forEach {
             arr.put(
                 JSONObject().put("id", it.id).put("day", it.day).put("subject", it.subject)
-                    .put("start", it.start).put("end", it.end).put("room", it.room).put("u", it.u)
+                    .put("start", it.start).put("end", it.end).put("room", it.room).put("u", it.u).put("jp", it.jp)
             )
         }
         prefs(c).edit().putString("lessons", arr.toString()).apply()

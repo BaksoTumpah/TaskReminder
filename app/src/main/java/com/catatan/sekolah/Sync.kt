@@ -95,7 +95,7 @@ object Sync {
         for (l in lessons) {
             la.put(
                 JSONObject().put("id", l.id).put("d", dayName(l.day)).put("n", l.subject)
-                    .put("s", l.start).put("e", l.end).put("r", l.room).put("u", l.u)
+                    .put("s", l.start).put("e", l.end).put("r", l.room).put("j", l.jp).put("u", l.u)
             )
         }
         val dtj = JSONObject()
@@ -227,7 +227,7 @@ object Sync {
             newLessons.add(
                 Lesson(
                     o.getLong("id"), DAY_ORDER[idx], o.getString("n"), s, e,
-                    o.optString("r"), o.optLong("u", 0)
+                    o.optString("r"), o.optLong("u", 0), o.optInt("j", 0)
                 )
             )
         }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginBottom="6dp">
+
+    <TextView android:id="@+id/tvNo" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textStyle="bold" android:textSize="12sp" android:alpha="0.7" android:text="Mapel 1" />
+    <EditText android:id="@+id/etSubject" style="@style/App.Input"
+        android:hint="Mata pelajaran" android:inputType="textCapWords" />
+    <EditText android:id="@+id/etRoom" style="@style/App.Input"
+        android:hint="Ruang / guru (opsional)" android:inputType="textCapWords" />
+    <EditText android:id="@+id/etJp" style="@style/App.Input"
+        android:hint="Jumlah jam pelajaran (mis. 2)" android:inputType="number" android:maxLength="2" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <Button android:id="@+id/btnStart" style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp" android:text="07:00" app:cornerRadius="16dp" />
+        <Button android:id="@+id/btnEnd" style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginStart="4dp" android:text="08:30" app:cornerRadius="16dp" />
+    </LinearLayout>
+</LinearLayout>
