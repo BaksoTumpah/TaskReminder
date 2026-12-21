@@ -48,3 +48,16 @@ jobs:
           tag_name: v${{ steps.ver.outputs.name }}
           name: Tugas v${{ steps.ver.outputs.name }}
           files: release.apk
+
+      # ===== KIRIM KE APKSWIFT (otomatis) =====
+      # Perlu secret APKSWIFT_USER dan APKSWIFT_PASS (akun developer ApkSwift). Bila kosong, langkah ini dilewati.
+      - name: Kirim versi ke ApkSwift
+        continue-on-error: true
+        env:
+          APKSWIFT_USER: ${{ secrets.APKSWIFT_USER }}
+          APKSWIFT_PASS: ${{ secrets.APKSWIFT_PASS }}
+        run: |
+          VN="${{ steps.ver.outputs.name }}"
+          export APK_FILE="release.apk" VERSION="$VN" NOTES="$(git log -1 --pretty=%s)"
+          export APK_URL="https://github.com/${{ github.repository }}/releases/download/v$VN/release.apk"
+          node .github/scripts/apkswift-publish.mjs
