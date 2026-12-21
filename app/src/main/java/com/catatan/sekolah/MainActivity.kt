@@ -18,6 +18,8 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.text.InputType
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btn_more).setOnClickListener { showMenu(it) }
         Sync.onStatus = { setStatusText(it) }
         setStatusText(Sync.statusText(this))
+        if (savedInstanceState == null && Updater.dueForAuto(this)) checkUpdate(false)
     }
 
     private fun setStatusText(text: String) {
@@ -89,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         bind(R.id.pm_sync) { syncMenu() }
         bind(R.id.pm_test) { testNotif() }
         bind(R.id.pm_notif) { openNotifSettings() }
+        bind(R.id.pm_update) { checkUpdate(true) }
         bind(R.id.pm_about) { toast("Tugas v${BuildConfig.VERSION_NAME}") }
         val w = dp(236 + 32)
         pw.showAsDropDown(anchor, -(w - anchor.width) + dp(10), -dp(6))
@@ -166,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         R.id.menu_test -> { testNotif(); true }
         R.id.menu_settings -> { openNotifSettings(); true }
         R.id.menu_sync -> { syncMenu(); true }
+        R.id.menu_update -> { checkUpdate(true); true }
         R.id.menu_about -> { toast("Tugas v${BuildConfig.VERSION_NAME}"); true }
         else -> super.onOptionsItemSelected(item)
     }
@@ -191,6 +196,41 @@ class MainActivity : AppCompatActivity() {
                 .setData(Uri.parse("package:$packageName"))
         }
         startActivity(i)
+    }
+
+    /** manual=true: selalu beri tahu hasilnya. manual=false: cek diam-diam, hanya muncul bila ada versi baru. */
+    private fun checkUpdate(manual: Boolean) {
+        if (manual) toast("Memeriksa update…")
+        Updater.check(this) { info, err ->
+            if (isFinishing || isDestroyed) return@check
+            when {
+                info != null -> showUpdate(info)
+                manual && err.isNotEmpty() -> toast(err)
+                manual -> toast("Sudah versi terbaru (v${BuildConfig.VERSION_NAME}).")
+            }
+        }
+    }
+
+    private fun showUpdate(info: Updater.Info) {
+        AlertDialog.Builder(this)
+            .setTitle("Update tersedia")
+            .setMessage("Tugas v${info.version} sudah rilis (kamu memakai v${BuildConfig.VERSION_NAME}). Unduh dan pasang sekarang? Data tugas dan jadwal tetap aman.")
+            .setPositiveButton("Update") { _, _ -> startDownload(info) }
+            .setNegativeButton("Nanti", null)
+            .show()
+    }
+
+    private fun startDownload(info: Updater.Info) {
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; isIndeterminate = true }
+        val box = FrameLayout(this).apply { setPadding(dp(24), dp(16), dp(24), dp(8)); addView(bar) }
+        val dlg = AlertDialog.Builder(this).setTitle("Mengunduh v${info.version}…").setView(box).setCancelable(false).create()
+        dlg.show()
+        Updater.download(this, info, { p -> bar.isIndeterminate = false; bar.progress = p }) { file, err ->
+            if (isFinishing || isDestroyed) return@download
+            dlg.dismiss()
+            if (file == null) { toast(err); return@download }
+            if (!Updater.install(this, file)) toast("Izinkan Tugas memasang aplikasi, lalu ketuk Cek update lagi.")
+        }
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
