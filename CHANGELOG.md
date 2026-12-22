@@ -2,6 +2,9 @@
 
 Satu bagian per versi, judul `## X.Y.Z`. Isi bagian ini dikirim ke situs ApkSwift saat APK dibangun.
 
+## 1.6.0
+Fitur baru: jadwal dikelompokkan per hari, edit semua mapel dan istirahat satu hari dalam satu dialog, mapel terpotong istirahat tampil terpisah seperti di website.
+
 ## 1.5.0
 Fitur baru: pengaturan jadwal (menit per JP bisa diatur per hari, jam istirahat), pelajaran yang melewati istirahat terbagi otomatis, baris istirahat di jadwal.
 

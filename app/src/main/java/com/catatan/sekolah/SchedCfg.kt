@@ -116,6 +116,18 @@ fun lessonInfo(cfg: SchedCfg, l: Lesson): String {
     return s
 }
 
+/** Keterangan satu potongan pelajaran yang terbelah istirahat: menit + JP bagiannya (JP terdaftar dibagi menurut menit). */
+fun lessonSegInfo(cfg: SchedCfg, l: Lesson, segs: List<Pair<Int, Int>>, i: Int): String {
+    val per = jpLen(cfg, l.day).toDouble()
+    val tot = segs.sumOf { it.second - it.first }
+    val m = segs[i].second - segs[i].first
+    val x = if (l.jp > 0 && tot > 0) l.jp.toDouble() * m / tot else m / per
+    val approx = if (Math.abs(x - Math.round(x)) < 0.05) "" else "≈"
+    var s = " • $m menit • $approx" + fmtJp(x) + " JP"
+    if (i == 0) s += " • total $tot menit" + (if (l.jp > 0) " • ${l.jp} JP" else "")
+    return s
+}
+
 private fun lessonSegmentsBreaks(cfg: SchedCfg, l: Lesson): String {
     val s = toMin(l.start); val e = toMin(l.end)
     return breaksFor(cfg, l.day).filter { it.first > s && it.second < e }.joinToString(", ") { fromMin(it.first) + "–" + fromMin(it.second) }
